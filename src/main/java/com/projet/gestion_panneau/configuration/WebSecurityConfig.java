@@ -130,7 +130,7 @@ public class WebSecurityConfig {
 
         configuration.setAllowedOrigins(List.of("http://localhost:4200", "http://165.232.37.186"));
 
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         configuration.setAllowedHeaders(List.of("Origin", "Content-Type", "Accept", "Authorization"));
 

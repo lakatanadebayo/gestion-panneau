@@ -114,6 +114,42 @@ public class UserController {
                 .body(savedUser);
     }
 
+    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PatchMapping("/update/{id}")
+    public ResponseEntity<User> changerEtatUtilisateur(@PathVariable UUID id) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Utilisateur introuvable."
+                ));
+
+        // Inverser l'état de l'utilisateur
+        user.setState("Active".equalsIgnoreCase(user.getState()) ? "Inactive" : "Active");
+
+        User savedUser = userRepository.save(user);
+
+        return ResponseEntity.ok(savedUser);
+    }
+
+    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PatchMapping("/enableordisable/{id}")
+    public ResponseEntity<User> activerOuDesactiverUtilisateur(@PathVariable UUID id) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Utilisateur introuvable."
+                ));
+
+        // Inverser l'état de l'utilisateur
+        user.setIsDeleted(Boolean.TRUE.equals(user.getIsDeleted()) ? Boolean.FALSE : Boolean.TRUE);
+
+        User savedUser = userRepository.save(user);
+
+        return ResponseEntity.ok(savedUser);
+    }
+
     @PreAuthorize("hasAuthority('CLIENT_READ')")
     @GetMapping("/all")
     public ResponseEntity<?> findAll() {
@@ -124,7 +160,7 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
-    @PreAuthorize("hasAuthority('USER_READ')")
+    @PreAuthorize("hasAuthority('CLIENT_READ')")
     @GetMapping("/{id}")
     public ResponseEntity<User> findById(@PathVariable UUID id) {
         return userRepository.findById(id)
