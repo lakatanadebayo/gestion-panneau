@@ -28,6 +28,6 @@ jwt:
 # Initialisation du compte administrateur
 app:
   admin:
-    username: ${ADMIN_USERNAME}
+    username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD}
-    email: ${ADMIN_EMAIL}
+    email: ${ADMIN_EMAIL:admin@gestion-panneau.com}
