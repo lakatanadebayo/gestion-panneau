@@ -6,7 +6,10 @@ public enum ResourceEnum {
     LOCATION_PANNEAU,
     PANNEAU,
     PAYS,
+    PERMISSION,
     PROPRIETAIRE,
     ROLE,
-    USER
+    ROLE_PERMISSION,
+    USER,
+    USER_ROLE
 }
