@@ -46,6 +46,7 @@ public class User implements Serializable, CreationAuditable, ModificationAudita
     private String codePostal;
     private String email;
     private String telephone;
+    @Column(nullable = false, unique = true)
     private String username;
     private String photo;
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
