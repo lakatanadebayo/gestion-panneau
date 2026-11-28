@@ -35,6 +35,7 @@ public class UserController {
     private final PaysRepository paysRepository;
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
     private final ClientRepository clientRepository;
     private final ProprietaireRepository proprietaireRepository;
 
@@ -69,7 +70,14 @@ public class UserController {
         user.setPassword(passwordEncoder.encode(userDto.getPassword()));
         user.setState(State.ACTIVE.getState());
         user.setIsDeleted(false);
-        user.setRoles(List.of(role));
+
+        UserRole userRole = UserRole.builder()
+                .user(user)
+                .role(role)
+                .auditCreation(new AuditCreation(LocalDateTime.now()))
+                .codeUtilisateurCreation("SYSTEM")
+                .isDeleted(false)
+                .build();
 
         // Informations de création
         user.setAuditCreation(new AuditCreation(LocalDateTime.now()));
@@ -108,6 +116,9 @@ public class UserController {
                     .build();
             proprietaireRepository.save(proprietaire);
         }
+
+        // 8. Enregistrer les rôle de l'utilisateur
+        userRoleRepository.save(userRole);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -214,6 +225,13 @@ public class UserController {
         }
     }
 
+    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @GetMapping("/role/{id}")
+    public ResponseEntity<?> findUserRoleByUserId(@PathVariable UUID id) {
+        List<UserRole> userRoles = userRoleRepository.findUserRoleByUserId(id);
+        return ResponseEntity.ok(userRoles);
+    }
+
     @PreAuthorize("hasAuthority('USER_DELETE')")
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
@@ -244,7 +262,6 @@ public class UserController {
                 .photo(userDto.getPhoto())
                 .password(passwordEncoder.encode(userDto.getPassword()))
                 .state(userDto.getState())
-                .roles(userDto.getRoles())
                 .isDeleted(userDto.getIsDeleted())
                 .build();
     }

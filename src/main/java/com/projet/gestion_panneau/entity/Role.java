@@ -6,8 +6,6 @@ import lombok.*;
 import lombok.experimental.FieldNameConstants;
 
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -29,9 +27,6 @@ public class Role implements Serializable, CreationAuditable, ModificationAudita
     private UUID id;
     @Column(nullable = false, unique = true)
     private String libelle;
-    @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(name = "role_permission", joinColumns = @JoinColumn(name = "id_role"), inverseJoinColumns = @JoinColumn(name = "id_permission"))
-    private List<Permission> permissions = new ArrayList<>();
     @Embedded
     private AuditCreation auditCreation;
     private String codeUtilisateurCreation;

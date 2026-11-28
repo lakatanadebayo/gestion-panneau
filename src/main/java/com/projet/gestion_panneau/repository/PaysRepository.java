@@ -11,5 +11,8 @@ import java.util.UUID;
 @Repository
 public interface PaysRepository extends JpaRepository<Pays, UUID> {
     List<Pays> findAllByOrderByNomAsc();
+
     Optional<Pays> findByNom(String nom);
+
+    Optional<Pays> findByCode(String code);
 }

@@ -8,6 +8,8 @@ import lombok.*;
 import lombok.experimental.FieldNameConstants;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -46,9 +48,14 @@ public class Permission implements Serializable, CreationAuditable, Modification
 
     @Column(length = 255)
     private String libelle;
+
+    @OneToMany(mappedBy = "permission", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<RolePermission> rolePermissions = new ArrayList<>();
+
     @Embedded
     private AuditCreation auditCreation;
     private String codeUtilisateurCreation;
+
     @Embedded
     private AuditModification auditModification;
     private String codeUtilisateurModification;

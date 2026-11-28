@@ -1,22 +1,22 @@
 package com.projet.gestion_panneau.util;
 
-import com.projet.gestion_panneau.entity.Pays;
-import com.projet.gestion_panneau.entity.Permission;
-import com.projet.gestion_panneau.entity.Role;
-import com.projet.gestion_panneau.entity.User;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.projet.gestion_panneau.audit.AuditCreation;
+import com.projet.gestion_panneau.entity.*;
 import com.projet.gestion_panneau.enumeration.ActionEnum;
 import com.projet.gestion_panneau.enumeration.ResourceEnum;
-import com.projet.gestion_panneau.repository.PaysRepository;
-import com.projet.gestion_panneau.repository.PermissionRepository;
-import com.projet.gestion_panneau.repository.RoleRepository;
-import com.projet.gestion_panneau.repository.UserRepository;
+import com.projet.gestion_panneau.repository.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,10 +25,13 @@ import java.util.List;
 public class DatabaseInitializer implements CommandLineRunner {
 
     private final PermissionRepository permissionRepository;
+    private final RolePermissionRepository rolePermissionRepository;
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final PaysRepository paysRepository;
+    private final UserRoleRepository userRoleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ObjectMapper objectMapper;
 
     @Value("${app.admin.username:admin}")
     private String adminUsername;
@@ -43,14 +46,17 @@ public class DatabaseInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
 
-        // 1. Création de toutes les permissions
+        // 1. Chargement des pays
+        initializePays();
+
+        // 2. Création de toutes les permissions
         List<Permission> permissions = initializePermissions();
 
-        // 2. Création du rôle ADMIN et attribution des permissions
+        // 3. Création du rôle ADMIN et attribution des permissions
         Role adminRole = initializeAdminRole(permissions);
 
-        // 3. Création de l'utilisateur ADMIN et attribution du rôle
-        initializeAdminUser(adminRole);
+        // 4. Création de l'utilisateur ADMIN et attribution du rôle
+        initializeAdminUser();
 
     }
 
@@ -118,83 +124,136 @@ public class DatabaseInitializer implements CommandLineRunner {
     // 2. INITIALISATION DU ROLE ADMIN
     // =========================================================
 
+    // =========================================================
+// 2. INITIALISATION DU ROLE ADMIN
+// =========================================================
+
     private Role initializeAdminRole(List<Permission> permissions) {
 
+        // 1. Récupérer ou créer le rôle ADMIN
         Role adminRole = roleRepository.findByLibelle("ADMIN")
                 .orElseGet(() -> Role.builder()
                         .libelle("ADMIN")
-                        .permissions(new ArrayList<>())
                         .isDeleted(false)
                         .build());
 
-        if (adminRole.getPermissions() == null) {
-            adminRole.setPermissions(new ArrayList<>());
-        }
+        // 2. S'assurer que le rôle est actif
+        adminRole.setIsDeleted(false);
 
-        // Ajouter toutes les permissions manquantes
+        // 3. Enregistrer le rôle avant les associations
+        adminRole = roleRepository.save(adminRole);
+
+        // 4. Parcourir les permissions disponibles
         for (Permission permission : permissions) {
 
-            boolean permissionAlreadyAssigned = adminRole.getPermissions()
-                    .stream()
-                    .anyMatch(existingPermission ->
-                            existingPermission.getId().equals(permission.getId()));
+            // Rechercher l'association existante
+            RolePermission rolePermission = rolePermissionRepository
+                    .findByRoleIdAndPermissionId(adminRole.getId(), permission.getId())
+                    .orElse(null);
 
-            if (!permissionAlreadyAssigned) {
-                adminRole.getPermissions().add(permission);
+            if (rolePermission == null) {
+
+                // 5. Créer une nouvelle association Role-Permission
+                rolePermission = RolePermission.builder()
+                        .role(adminRole)
+                        .permission(permission)
+                        .isDeleted(false)
+                        .build();
+
+            } else {
+
+                // 6. Réactiver l'association si elle est supprimée logiquement
+                rolePermission.setIsDeleted(false);
+
+                // Garantir la cohérence des relations
+                rolePermission.setRole(adminRole);
+                rolePermission.setPermission(permission);
             }
+
+            // 7. Enregistrer l'association dans la table role_permission
+            rolePermissionRepository.save(rolePermission);
         }
 
-        // Sauvegarde du rôle et de ses permissions
-        return roleRepository.save(adminRole);
+        return adminRole;
     }
 
     // =========================================================
     // 3. INITIALISATION DU USER ADMIN
     // =========================================================
 
-    private void initializeAdminUser(Role adminRole) {
+    private void initializeAdminUser() {
 
-        User adminUser = userRepository.findByUsername(adminUsername)
-                .orElseGet(() -> createAdminUser(adminRole));
+        // 1. Récupérer le rôle ADMIN
+        Role adminRole = roleRepository.findByLibelle("ADMIN")
+                .orElseThrow(() -> new IllegalStateException(
+                        "Impossible de créer l'utilisateur ADMIN : rôle ADMIN introuvable."
+                ));
 
-        // Si l'utilisateur ADMIN existe déjà, vérifier qu'il possède le rôle ADMIN
-        if (adminUser.getRoles() == null) {
-            adminUser.setRoles(new ArrayList<>());
+        // 2. Vérifier si l'administrateur existe déjà
+        if (userRepository.findByUsername(adminUsername).isPresent()) {
+            System.out.println("L'utilisateur ADMIN existe déjà.");
+            return;
         }
 
-        boolean roleAlreadyAssigned = adminUser.getRoles()
-                .stream()
-                .anyMatch(role -> role.getId().equals(adminRole.getId()));
-
-        if (!roleAlreadyAssigned) {
-            adminUser.getRoles().add(adminRole);
-        }
-
-        userRepository.save(adminUser);
-    }
-
-    private User createAdminUser(Role adminRole) {
-
-        Pays pays = paysRepository.findAll()
-                .stream()
-                .findFirst()
+        // 3. Récupérer le pays par défaut
+        Pays pays = paysRepository.findByNom("Bénin")
                 .orElseThrow(() -> new IllegalStateException(
                         "Impossible de créer l'utilisateur ADMIN : aucun pays n'existe en base."
                 ));
 
-        return User.builder()
-                .titre("Administrateur")
-                .nom("ADMIN")
-                .prenom("SYSTEME")
-                .email(adminEmail)
+        // 4. Construire l'utilisateur ADMIN
+        User admin = User.builder()
                 .username(adminUsername)
                 .password(passwordEncoder.encode(adminPassword))
-                .state("Active")
+                .nom("Administrateur")
+                .prenom("Système")
+                .email("admin@gestion-panneau.com")
                 .pays(pays)
-                .roles(new ArrayList<>(List.of(adminRole)))
+                .auditCreation(new AuditCreation(LocalDateTime.now()))
                 .ajoutCompteClient(false)
                 .ajouteCompteProprietaire(false)
+                .state("Active")
                 .isDeleted(false)
                 .build();
+
+        // 5. Enregistrer l'utilisateur AVANT son association
+        admin = userRepository.save(admin);
+
+        // 6. Construire l'association UserRole
+        UserRole userRole = UserRole.builder()
+                .user(admin)
+                .role(adminRole)
+                .isDeleted(false)
+                .build();
+
+        // 7. Enregistrer l'association
+        userRoleRepository.save(userRole);
+        System.out.println("Utilisateur ADMIN créé avec succès.");
+    }
+
+    private void initializePays() {
+
+        // Vérifier si les pays ont déjà été chargés
+        if (paysRepository.count() > 0) {
+            System.out.println("Les pays sont déjà présents en base.");
+            return;
+        }
+
+        try {
+
+            ClassPathResource resource = new ClassPathResource("static/pays.json");
+
+            try (InputStream inputStream = resource.getInputStream()) {
+                List<Pays> paysList = objectMapper.readValue(inputStream, new TypeReference<List<Pays>>() {});
+
+                paysList.forEach(pays -> {pays.setIsDeleted(false);});
+
+                paysRepository.saveAll(paysList);
+
+                System.out.println(paysList.size() + " pays chargés avec succès.");
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Erreur lors du chargement du fichier pays.json", e);
+        }
     }
 }

@@ -1,13 +1,12 @@
 package com.projet.gestion_panneau.dto;
 
-import com.projet.gestion_panneau.entity.Role;
+import com.projet.gestion_panneau.entity.UserRole;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,7 +30,7 @@ public class UserDto {
     private String photo;
     private String password;
     private String state;
-    private List<Role> roles = new ArrayList<Role>();
+    private List<UserRole> userRoles;
     private Boolean ajoutCompteClient;
     private Boolean ajouteCompteProprietaire;
     private Boolean isDeleted;

@@ -10,7 +10,15 @@ import java.util.UUID;
 
 @Entity
 @EntityListeners({AuditCreationListener.class, AuditModificationListener.class})
-@Table
+@Table(
+        name = "role_permission",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_role_permission",
+                        columnNames = {"id_role", "id_permission"}
+                )
+        }
+)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

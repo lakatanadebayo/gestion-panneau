@@ -12,12 +12,10 @@ import lombok.experimental.FieldNameConstants;
 
 import java.io.Serializable;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users")
+@Table(name = "user")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -52,9 +50,6 @@ public class User implements Serializable, CreationAuditable, ModificationAudita
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
     private String state;
-    @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(name = "user_role", joinColumns = { @JoinColumn(name = "id_user") }, inverseJoinColumns = {@JoinColumn(name = "id_role") })
-    private List<Role> roles = new ArrayList<Role>();
     @Embedded
     private AuditCreation auditCreation;
     private String codeUtilisateurCreation;
