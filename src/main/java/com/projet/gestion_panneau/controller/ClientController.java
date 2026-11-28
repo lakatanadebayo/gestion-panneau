@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
@@ -41,6 +42,24 @@ public class ClientController {
             return new ResponseEntity<>(savedClient, HttpStatus.OK);
         }
         return ResponseEntity.noContent().build();
+    }
+
+    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PatchMapping("/update/{id}")
+    public ResponseEntity<Client> changerEtatClient(@PathVariable UUID id) {
+
+        Client client = clientRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Client introuvable."
+                ));
+
+        // Inverser l'état du client
+        client.setState("Active".equalsIgnoreCase(client.getState()) ? "Inactive" : "Active");
+
+        Client savedClient = clientRepository.save(client);
+
+        return ResponseEntity.ok(savedClient);
     }
 
     @PreAuthorize("hasAuthority('CLIENT_READ')")

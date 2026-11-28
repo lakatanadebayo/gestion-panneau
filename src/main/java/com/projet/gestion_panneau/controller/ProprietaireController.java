@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
@@ -43,6 +44,24 @@ public class ProprietaireController {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body("Propriétaire introuvable.");
+    }
+
+    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PatchMapping("/update/{id}")
+    public ResponseEntity<Proprietaire> changerEtatClient(@PathVariable UUID id) {
+
+        Proprietaire proprietaire = proprietaireRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Proprietaire introuvable."
+                ));
+
+        // Inverser l'état du client
+        proprietaire.setState("Active".equalsIgnoreCase(proprietaire.getState()) ? "Inactive" : "Active");
+
+        Proprietaire savedProprietaire = proprietaireRepository.save(proprietaire);
+
+        return ResponseEntity.ok(savedProprietaire);
     }
 
     @PreAuthorize("hasAuthority('CLIENT_READ')")

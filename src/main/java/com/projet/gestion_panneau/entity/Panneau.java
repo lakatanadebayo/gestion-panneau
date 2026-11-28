@@ -6,6 +6,7 @@ import lombok.*;
 import lombok.experimental.FieldNameConstants;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -33,6 +34,8 @@ public class Panneau implements Serializable, CreationAuditable, ModificationAud
     @OneToOne(optional = false)
     @JoinColumn(name = "id_pays", nullable = false, unique = true)
     private Pays pays;
+
+    private BigDecimal prixUnitaire;
 
     @OneToOne(optional = false)
     @JoinColumn(name = "id_proprietaire", nullable = false, unique = true)
