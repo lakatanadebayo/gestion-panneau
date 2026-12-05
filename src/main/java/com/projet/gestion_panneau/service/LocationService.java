@@ -2,6 +2,7 @@ package com.projet.gestion_panneau.service;
 
 import com.projet.gestion_panneau.audit.AuditCreation;
 import com.projet.gestion_panneau.dto.LocationDto;
+import com.projet.gestion_panneau.dto.LocationPanneauDto;
 import com.projet.gestion_panneau.entity.Client;
 import com.projet.gestion_panneau.entity.Location;
 import com.projet.gestion_panneau.entity.LocationPanneau;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,29 +71,109 @@ public class LocationService {
         return savedLocation;
     }
 
-    public List<Location> getAll() {
+    public List<LocationDto> getAll() {
+
         return locationRepository.findAll()
                 .stream()
-                .filter(location -> !Boolean.TRUE.equals(location.getIsDeleted())).toList();
+                .filter(location -> !Boolean.TRUE.equals(location.getIsDeleted()))
+                .map(location -> LocationDto.builder()
+                        .id(location.getId())
+                        .dateLocation(location.getDateLocation())
+                        .idClient(location.getClient().getId())
+                        .nomPrenomClient(String.format("%s %s",
+                                location.getClient().getUser().getNom(),
+                                location.getClient().getUser().getPrenom()))
+                        .montantLocation(location.getMontantLocation())
+                        .auditCreation(location.getAuditCreation())
+                        .codeUtilisateurCreation(location.getCodeUtilisateurCreation())
+                        .auditModification(location.getAuditModification())
+                        .codeUtilisateurModification(location.getCodeUtilisateurModification())
+                        .isDeleted(location.getIsDeleted())
+                        .listPanneaux(
+                                locationPanneauRepository
+                                        .findByLocationIdLocation(location.getId())
+                                        .stream()
+                                        .map(locationPanneau -> LocationPanneauDto.builder()
+                                                .id(locationPanneau.getId())
+                                                .idLocation(locationPanneau.getLocation().getId())
+                                                .idPanneau(locationPanneau.getPanneau().getId())
+                                                .dateDebut(locationPanneau.getDateDebut())
+                                                .dateFin(locationPanneau.getDateFin())
+                                                .montantLigne(locationPanneau.getMontantLigne())
+                                                .auditCreation(locationPanneau.getAuditCreation())
+                                                .codeUtilisateurCreation(locationPanneau.getCodeUtilisateurCreation())
+                                                .auditModification(locationPanneau.getAuditModification())
+                                                .codeUtilisateurModification(locationPanneau.getCodeUtilisateurModification())
+                                                .isDeleted(locationPanneau.getIsDeleted())
+                                                .build())
+                                        .toList()
+                        )
+                        .build())
+                .toList();
     }
 
-    public Optional<Location> getById(UUID id) {
-        return locationRepository.findById(id).filter(location -> !Boolean.TRUE.equals(location.getIsDeleted()));
+    public Optional<LocationDto> getById(UUID id) {
+
+        return locationRepository.findById(id)
+                .filter(location -> !Boolean.TRUE.equals(location.getIsDeleted()))
+                .map(location -> {
+
+                    List<LocationPanneauDto> locationPanneauDtoList =
+                            locationPanneauRepository
+                                    .findByLocationIdLocation(location.getId())
+                                    .stream()
+                                    .filter(locationPanneau ->
+                                            !Boolean.TRUE.equals(locationPanneau.getIsDeleted()))
+                                    .map(locationPanneau -> LocationPanneauDto.builder()
+                                            .id(locationPanneau.getId())
+                                            .idLocation(locationPanneau.getLocation().getId())
+                                            .idPanneau(locationPanneau.getPanneau().getId())
+                                            .dateDebut(locationPanneau.getDateDebut())
+                                            .dateFin(locationPanneau.getDateFin())
+                                            .montantLigne(locationPanneau.getMontantLigne())
+                                            .auditCreation(locationPanneau.getAuditCreation())
+                                            .codeUtilisateurCreation(
+                                                    locationPanneau.getCodeUtilisateurCreation())
+                                            .auditModification(locationPanneau.getAuditModification())
+                                            .codeUtilisateurModification(
+                                                    locationPanneau.getCodeUtilisateurModification())
+                                            .isDeleted(locationPanneau.getIsDeleted())
+                                            .build())
+                                    .toList();
+
+                    return LocationDto.builder()
+                            .id(location.getId())
+                            .dateLocation(location.getDateLocation())
+                            .idClient(location.getClient().getId())
+                            .nomPrenomClient(String.format("%s %s",
+                                    location.getClient().getUser().getNom(),
+                                    location.getClient().getUser().getPrenom()))
+                            .montantLocation(location.getMontantLocation())
+                            .auditCreation(location.getAuditCreation())
+                            .codeUtilisateurCreation(location.getCodeUtilisateurCreation())
+                            .auditModification(location.getAuditModification())
+                            .codeUtilisateurModification(location.getCodeUtilisateurModification())
+                            .isDeleted(location.getIsDeleted())
+                            .listPanneaux(locationPanneauDtoList)
+                            .build();
+                });
     }
 
+    @Transactional
     public void delete(UUID idLocation) {
 
-        Location location = locationRepository.findById(idLocation).orElseThrow(() -> new RuntimeException("Location panneau introuvable : " + idLocation));
+        Location location = locationRepository.findById(idLocation)
+                .orElseThrow(() -> new RuntimeException(
+                        "Location panneau introuvable : " + idLocation));
+
         location.setIsDeleted(true);
         locationRepository.save(location);
 
-        location.getLocationPanneaux().forEach(locationPanneau -> {
+        List<LocationPanneau> locationPanneaux =
+                locationPanneauRepository.findByLocationIdLocation(idLocation);
 
-            LocationPanneau locationPanneauTemp = locationPanneauRepository.
-                    findByLocationIdAndPanneauId(locationPanneau.getLocation().getId(), locationPanneau.getPanneau().getId())
-                    .orElseThrow(() -> new RuntimeException("Detail location introuvable : " + locationPanneau.getLocation().getId()+", "+locationPanneau.getPanneau().getId()));
-            locationPanneauTemp.setIsDeleted(true);
-            locationPanneauRepository.save(locationPanneauTemp);
-        });
+        locationPanneaux.forEach(lp -> lp.setIsDeleted(true));
+
+        locationPanneauRepository.saveAll(locationPanneaux);
     }
 }

@@ -8,7 +8,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,7 +30,7 @@ public class Location implements Serializable, CreationAuditable, ModificationAu
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    private LocalDateTime dateLocation;
+    private LocalDate dateLocation;
 
     @ManyToOne
     @JoinColumn(name = "id_client", nullable = false)
@@ -50,7 +50,4 @@ public class Location implements Serializable, CreationAuditable, ModificationAu
     private String codeUtilisateurModification;
 
     private Boolean isDeleted;
-
-    @OneToMany(mappedBy = "location")
-    private List<LocationPanneau> locationPanneaux;
 }

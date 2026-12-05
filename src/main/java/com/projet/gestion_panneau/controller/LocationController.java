@@ -30,13 +30,13 @@ public class LocationController {
 
     @PreAuthorize("hasAuthority('CLIENT_READ')")
     @GetMapping("/all")
-    public ResponseEntity<List<Location>> getAll() {
+    public ResponseEntity<List<LocationDto>> getAll() {
         return ResponseEntity.ok(locationService.getAll());
     }
 
     @PreAuthorize("hasAuthority('LOCATION_READ')")
     @GetMapping("/{id}")
-    public ResponseEntity<Location> getById(@PathVariable UUID id) {
+    public ResponseEntity<LocationDto> getById(@PathVariable UUID id) {
         return locationService.getById(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());

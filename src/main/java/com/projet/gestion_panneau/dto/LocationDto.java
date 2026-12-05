@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,8 +18,9 @@ import java.util.UUID;
 @Builder
 public class LocationDto {
     private UUID id;
-    private LocalDateTime dateLocation;
+    private LocalDate dateLocation;
     private UUID idClient;
+    private String nomPrenomClient;
     private BigDecimal montantLocation;
     private AuditCreation auditCreation;
     private String codeUtilisateurCreation;

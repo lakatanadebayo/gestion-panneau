@@ -20,19 +20,22 @@ public interface PanneauRepository extends JpaRepository<Panneau, UUID> {
     boolean estPanneauDisponible(@Param("panneauId") UUID panneauId, @Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
 
     @Query("""
-                SELECT p
-                FROM Panneau p
-                WHERE NOT EXISTS (
-                    SELECT lp
-                    FROM LocationPanneau lp
-                    WHERE lp.panneau = p
-                    AND lp.isDeleted = false
-                    AND :dateDebut < lp.dateFin
-                    AND :dateFin > lp.dateDebut
-                )
-                AND p.isDeleted = false
-            """)
-    List<Panneau> panneauxDisponibles(@Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
+        SELECT p
+        FROM Panneau p
+        WHERE (p.isDeleted = false OR p.isDeleted IS NULL)
+        AND NOT EXISTS (
+            SELECT lp
+            FROM LocationPanneau lp
+            WHERE lp.panneau = p
+            AND (lp.isDeleted = false OR lp.isDeleted IS NULL)
+            AND lp.dateDebut <= :dateFin
+            AND lp.dateFin >= :dateDebut
+        )
+        """)
+    List<Panneau> panneauxDisponibles(
+            @Param("dateDebut") LocalDate dateDebut,
+            @Param("dateFin") LocalDate dateFin
+    );
 
     @Query("""
                 SELECT p
@@ -51,18 +54,22 @@ public interface PanneauRepository extends JpaRepository<Panneau, UUID> {
     List<Panneau> panneauxDisponiblesParAdresse(@Param("adresse") String adresse, @Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
 
     @Query("""
-                SELECT p
-                FROM Panneau p
-                WHERE ( :ville IS NULL OR :ville = '' OR p.ville = :ville )
-                AND NOT EXISTS (
-                    SELECT lp
-                    FROM LocationPanneau lp
-                    WHERE lp.panneau = p
-                    AND lp.isDeleted = false
-                    AND :dateDebut < lp.dateFin
-                    AND :dateFin > lp.dateDebut
-                )
-                AND p.isDeleted = false
-            """)
-    List<Panneau> panneauxDisponiblesParVille(@Param("ville") String ville, @Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
+        SELECT p
+        FROM Panneau p
+        WHERE (p.isDeleted = false OR p.isDeleted IS NULL)
+        AND (:ville IS NULL OR :ville = '' OR p.ville = :ville)
+        AND NOT EXISTS (
+            SELECT lp
+            FROM LocationPanneau lp
+            WHERE lp.panneau = p
+            AND (lp.isDeleted = false OR lp.isDeleted IS NULL)
+            AND lp.dateDebut <= :dateFin
+            AND lp.dateFin >= :dateDebut
+        )
+        """)
+    List<Panneau> panneauxDisponiblesParVille(
+            @Param("ville") String ville,
+            @Param("dateDebut") LocalDate dateDebut,
+            @Param("dateFin") LocalDate dateFin
+    );
 }
