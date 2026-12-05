@@ -9,7 +9,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -40,11 +40,11 @@ public class LocationPanneau implements Serializable, CreationAuditable, Modific
 
     @NotNull(message = "La date de début est obligatoire")
     @FutureOrPresent(message = "La date de début doit être aujourd'hui ou dans le futur")
-    private LocalDateTime dateDebut;
+    private LocalDate dateDebut;
 
     @NotNull(message = "La date de fin est obligatoire")
     @FutureOrPresent(message = "La date de fin doit être aujourd'hui ou dans le futur")
-    private LocalDateTime dateFin;
+    private LocalDate dateFin;
 
     private BigDecimal montantLigne;
 

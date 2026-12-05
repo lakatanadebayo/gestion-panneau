@@ -31,14 +31,14 @@ public class Panneau implements Serializable, CreationAuditable, ModificationAud
 
     private String ville;
 
-    @OneToOne(optional = false)
-    @JoinColumn(name = "id_pays", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_pays", nullable = false)
     private Pays pays;
 
     private BigDecimal prixUnitaire;
 
-    @OneToOne(optional = false)
-    @JoinColumn(name = "id_proprietaire", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_proprietaire", nullable = false)
     private Proprietaire proprietaire;
 
     @Embedded

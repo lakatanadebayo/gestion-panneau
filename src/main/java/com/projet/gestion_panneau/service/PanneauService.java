@@ -6,6 +6,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -53,15 +54,19 @@ public class PanneauService {
         return true;
     }
 
-    public boolean estPanneauDisponible(UUID panneauId, LocalDateTime dateDebut, LocalDateTime dateFin) {
+    public boolean estPanneauDisponible(UUID panneauId, LocalDate dateDebut, LocalDate dateFin) {
         return !panneauRepository.estPanneauDisponible(panneauId, dateFin, dateDebut);
     }
 
-    public List<Panneau> getPanneauxDisponiblesParAdresse(String adresse, LocalDateTime dateDebut, LocalDateTime dateFin) {
+    public List<Panneau> getPanneauxDisponibles(LocalDate dateDebut, LocalDate dateFin) {
+        return panneauRepository.panneauxDisponibles(dateDebut, dateFin);
+    }
+
+    public List<Panneau> getPanneauxDisponiblesParAdresse(String adresse, LocalDate dateDebut, LocalDate dateFin) {
         return panneauRepository.panneauxDisponiblesParAdresse(adresse, dateDebut, dateFin);
     }
 
-    public List<Panneau> getPanneauxDisponiblesParVille(String ville, LocalDateTime dateDebut, LocalDateTime dateFin) {
+    public List<Panneau> getPanneauxDisponiblesParVille(String ville, LocalDate dateDebut, LocalDate dateFin) {
         return panneauRepository.panneauxDisponiblesParVille(ville, dateDebut, dateFin);
     }
 }

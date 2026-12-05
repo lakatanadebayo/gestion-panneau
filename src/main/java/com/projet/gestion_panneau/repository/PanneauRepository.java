@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,7 +17,22 @@ public interface PanneauRepository extends JpaRepository<Panneau, UUID> {
                 AND :dateDebut < lp.dateFin
                 AND :dateFin > lp.dateDebut
             """)
-    boolean estPanneauDisponible(@Param("panneauId") UUID panneauId, @Param("dateDebut") LocalDateTime dateDebut, @Param("dateFin") LocalDateTime dateFin);
+    boolean estPanneauDisponible(@Param("panneauId") UUID panneauId, @Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
+
+    @Query("""
+                SELECT p
+                FROM Panneau p
+                WHERE NOT EXISTS (
+                    SELECT lp
+                    FROM LocationPanneau lp
+                    WHERE lp.panneau = p
+                    AND lp.isDeleted = false
+                    AND :dateDebut < lp.dateFin
+                    AND :dateFin > lp.dateDebut
+                )
+                AND p.isDeleted = false
+            """)
+    List<Panneau> panneauxDisponibles(@Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
 
     @Query("""
                 SELECT p
@@ -33,7 +48,7 @@ public interface PanneauRepository extends JpaRepository<Panneau, UUID> {
                 )
                 AND p.isDeleted = false
             """)
-    List<Panneau> panneauxDisponiblesParAdresse(@Param("adresse") String adresse, @Param("dateDebut") LocalDateTime dateDebut, @Param("dateFin") LocalDateTime dateFin);
+    List<Panneau> panneauxDisponiblesParAdresse(@Param("adresse") String adresse, @Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
 
     @Query("""
                 SELECT p
@@ -49,5 +64,5 @@ public interface PanneauRepository extends JpaRepository<Panneau, UUID> {
                 )
                 AND p.isDeleted = false
             """)
-    List<Panneau> panneauxDisponiblesParVille(@Param("ville") String ville, @Param("dateDebut") LocalDateTime dateDebut, @Param("dateFin") LocalDateTime dateFin);
+    List<Panneau> panneauxDisponiblesParVille(@Param("ville") String ville, @Param("dateDebut") LocalDate dateDebut, @Param("dateFin") LocalDate dateFin);
 }

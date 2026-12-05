@@ -8,12 +8,14 @@ import com.projet.gestion_panneau.entity.Proprietaire;
 import com.projet.gestion_panneau.repository.PaysRepository;
 import com.projet.gestion_panneau.repository.ProprietaireRepository;
 import com.projet.gestion_panneau.service.PanneauService;
+import com.projet.gestion_panneau.util.RecherchePanneauRequest;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -49,6 +51,7 @@ public class PanneauController {
                 .adresse(panneauDto.getAdresse())
                 .ville(panneauDto.getVille())
                 .pays(pays)
+                .prixUnitaire(panneauDto.getPrixUnitaire())
                 .proprietaire(proprietaire)
                 .auditCreation(new AuditCreation(LocalDateTime.now()))
                 .codeUtilisateurCreation("SYSTEM")
@@ -61,6 +64,23 @@ public class PanneauController {
     @GetMapping("/all")
     public ResponseEntity<List<Panneau>> getAll() {
         return ResponseEntity.ok(panneauService.getAll());
+    }
+
+    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PostMapping("/disponible-par-ville")
+    public ResponseEntity<List<Panneau>> getPanneauxDisponiblesParVille(
+            @Valid @RequestBody RecherchePanneauRequest request) {
+
+        List<Panneau> panneaux = StringUtils.hasText(request.getVille())
+                ? panneauService.getPanneauxDisponiblesParVille(
+                request.getVille().trim(),
+                request.getDateDebut(),
+                request.getDateFin())
+                : panneauService.getPanneauxDisponibles(
+                request.getDateDebut(),
+                request.getDateFin());
+
+        return ResponseEntity.ok(panneaux);
     }
 
     @PreAuthorize("hasAuthority('PANNEAU_READ')")

@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 
@@ -19,6 +20,7 @@ public class PanneauDto {
     private String adresse;
     private String ville;
     private UUID idPays;
+    private BigDecimal prixUnitaire;
     private UUID idProprietaire;
     private AuditCreation auditCreation;
     private String codeUtilisateurCreation;
