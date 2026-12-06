@@ -46,7 +46,7 @@ public class ProprietaireController {
                 .body("Propriétaire introuvable.");
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PreAuthorize("hasAuthority('PROPRIETAIRE_WRITE')")
     @PatchMapping("/update/{id}")
     public ResponseEntity<Proprietaire> changerEtatClient(@PathVariable UUID id) {
 
@@ -64,7 +64,7 @@ public class ProprietaireController {
         return ResponseEntity.ok(savedProprietaire);
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('PROPRIETAIRE_READ')")
     @GetMapping("/all")
     public ResponseEntity<?> findAll(){
         List<Proprietaire> proprietaires = proprietaireRepository.findAll()
@@ -84,7 +84,7 @@ public class ProprietaireController {
         return ResponseEntity.notFound().build();
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('PROPRIETAIRE_READ')")
     @PostMapping("/findbyuser")
     public ResponseEntity<?> findByuser(@Valid @RequestBody UserId userId){
         Optional<Proprietaire> proprietaire = proprietaireRepository.findByUserId(userId.getUserId());

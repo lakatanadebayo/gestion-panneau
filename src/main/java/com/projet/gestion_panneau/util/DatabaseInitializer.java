@@ -124,10 +124,6 @@ public class DatabaseInitializer implements CommandLineRunner {
     // 2. INITIALISATION DU ROLE ADMIN
     // =========================================================
 
-    // =========================================================
-// 2. INITIALISATION DU ROLE ADMIN
-// =========================================================
-
     private Role initializeAdminRole(List<Permission> permissions) {
 
         // 1. Récupérer ou créer le rôle ADMIN

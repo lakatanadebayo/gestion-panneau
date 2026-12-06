@@ -60,13 +60,13 @@ public class PanneauController {
         return ResponseEntity.status(HttpStatus.CREATED).body(panneauService.save(panneau));
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('PANNEAU_READ')")
     @GetMapping("/all")
     public ResponseEntity<List<Panneau>> getAll() {
         return ResponseEntity.ok(panneauService.getAll());
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('PANNEAU_READ')")
     @PostMapping("/disponible-par-ville")
     public ResponseEntity<List<Panneau>> getPanneauxDisponiblesParVille(
             @Valid @RequestBody RecherchePanneauRequest request) {

@@ -48,7 +48,7 @@ public class PaysController {
         return ResponseEntity.ok(paysRepository.saveAll(pays));
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('PANNEAU_READ')")
     @GetMapping("/all")
     public ResponseEntity<?> findAll(){
         List<Pays> paysList = paysRepository.findAllByOrderByNomAsc();

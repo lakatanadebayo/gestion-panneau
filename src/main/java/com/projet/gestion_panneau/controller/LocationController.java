@@ -28,7 +28,7 @@ public class LocationController {
         return ResponseEntity.ok(locationService.save(locationDto));
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('LOCATION_READ')")
     @GetMapping("/all")
     public ResponseEntity<List<LocationDto>> getAll() {
         return ResponseEntity.ok(locationService.getAll());

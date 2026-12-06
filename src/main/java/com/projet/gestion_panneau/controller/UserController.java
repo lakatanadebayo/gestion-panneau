@@ -39,7 +39,7 @@ public class UserController {
     private final ClientRepository clientRepository;
     private final ProprietaireRepository proprietaireRepository;
 
-    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
     @PostMapping("/save")
     public ResponseEntity<User> save(@Valid @RequestBody UserDto userDto) {
 
@@ -125,7 +125,7 @@ public class UserController {
                 .body(savedUser);
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
     @PatchMapping("/update/{id}")
     public ResponseEntity<User> changerEtatUtilisateur(@PathVariable UUID id) {
 
@@ -143,7 +143,7 @@ public class UserController {
         return ResponseEntity.ok(savedUser);
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_WRITE')")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
     @PatchMapping("/enableordisable/{id}")
     public ResponseEntity<User> activerOuDesactiverUtilisateur(@PathVariable UUID id) {
 
@@ -161,7 +161,7 @@ public class UserController {
         return ResponseEntity.ok(savedUser);
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @GetMapping("/all")
     public ResponseEntity<?> findAll() {
         List<User> users = userRepository.findAll()
@@ -171,7 +171,7 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @GetMapping("/{id}")
     public ResponseEntity<User> findById(@PathVariable UUID id) {
         return userRepository.findById(id)
@@ -179,7 +179,7 @@ public class UserController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @PostMapping("/authentication")
     public ResponseEntity<?> findByUsernameAndPassword(@Valid @RequestBody LoginRequest loginRequest) {
 
@@ -214,7 +214,7 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @PostMapping("/check-username")
     public ResponseEntity<Boolean> findByUsername(@RequestBody CheckByUsername checkByUsername) {
         Optional<User> tempUser = userRepository.findByUsername(checkByUsername.getUsername());
@@ -225,7 +225,7 @@ public class UserController {
         }
     }
 
-    @PreAuthorize("hasAuthority('CLIENT_READ')")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @GetMapping("/role/{id}")
     public ResponseEntity<?> findUserRoleByUserId(@PathVariable UUID id) {
         List<UserRole> userRoles = userRoleRepository.findUserRoleByUserId(id);
