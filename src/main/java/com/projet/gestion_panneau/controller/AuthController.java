@@ -1,26 +1,24 @@
 package com.projet.gestion_panneau.controller;
 
-import com.projet.gestion_panneau.configuration.CustomUserDetailsService;
+import com.projet.gestion_panneau.configuration.CustomUserDetails;
 import com.projet.gestion_panneau.configuration.JwtService;
+import com.projet.gestion_panneau.dto.UserDto;
+import com.projet.gestion_panneau.entity.User;
 import com.projet.gestion_panneau.util.LoginRequest;
 import com.projet.gestion_panneau.util.LoginResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -28,42 +26,67 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
-    private final CustomUserDetailsService customUserDetailsService;
     private final JwtService jwtService;
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
 
-        try {
-            // 1. Vérification des identifiants
-            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        String username = request.getUsername().trim();
 
-            // 2. Chargement des informations utilisateur
-            UserDetails userDetails = customUserDetailsService.loadUserByUsername(request.getUsername());
+        // 1. Authentification
+        Authentication authentication =
+                authenticationManager.authenticate(
+                        new UsernamePasswordAuthenticationToken(
+                                username,
+                                request.getPassword()
+                        )
+                );
 
-            // 3. Génération du JWT
-            String token = jwtService.generateToken(userDetails);
+        // 2. Récupération du principal authentifié
+        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
 
-            // 4. Récupération des autorités
-            List<String> authorities = userDetails.getAuthorities()
-                    .stream()
-                    .map(GrantedAuthority::getAuthority)
-                    .toList();
+        User user = userDetails.getUser();
 
-            // 5. Construction de la réponse
-            LoginResponse response = LoginResponse.builder()
-                    .token(token)
-                    .username(userDetails.getUsername())
-                    .authorities(authorities)
-                    .build();
+        // 3. Génération du JWT
+        String token = jwtService.generateToken(userDetails);
 
-            return ResponseEntity.ok(response);
+        // 4. Récupération des autorités
+        List<String> authorities = authentication.getAuthorities()
+                .stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
 
-        } catch (BadCredentialsException | UsernameNotFoundException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("status", 401, "message", "Nom d'utilisateur ou mot de passe incorrect"));
-        } catch (AuthenticationException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("status", 401, "message", "Échec de l'authentification"));
-        }
+        // 5. Construction de la réponse
+        LoginResponse response = LoginResponse.builder()
+                .token(token)
+                .username(userDetails.getUsername())
+                .authorities(authorities)
+                .userDto(userToUserDto(user))
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    private UserDto userToUserDto(User user) {
+        return UserDto.builder()
+                .id(user.getId())
+                .titre(user.getTitre())
+                .nom(user.getNom())
+                .prenom(user.getPrenom())
+                .dateNaissance(user.getDateNaissance())
+                .adresse(user.getAdresse())
+                .idPays(user.getPays() != null ? user.getPays().getId() : null)
+                .ville(user.getVille())
+                .codePostal(user.getCodePostal())
+                .email(user.getEmail())
+                .telephone(user.getTelephone())
+                .username(user.getUsername())
+                .photo(user.getPhoto())
+                .state(user.getState())
+                .isDeleted(user.getIsDeleted())
+                .ajoutCompteClient(user.getAjoutCompteClient())
+                .ajouteCompteProprietaire(user.getAjouteCompteProprietaire())
+                .build();
     }
 
 }

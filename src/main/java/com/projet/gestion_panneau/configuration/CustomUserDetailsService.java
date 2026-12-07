@@ -16,73 +16,132 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.stream.Stream;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service("customUserDetailsService")
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
 
-	private final UserRepository userRepository;
-	private final UserRoleRepository userRoleRepository;
-	private final RolePermissionRepository rolePermissionRepository;
+    private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
+    private final RolePermissionRepository rolePermissionRepository;
 
-	@Transactional(readOnly = true)
-	@Override
-	public UserDetails loadUserByUsername(String username)
-			throws UsernameNotFoundException {
+    @Override
+    @Transactional(readOnly = true)
+    public UserDetails loadUserByUsername(String username)
+            throws UsernameNotFoundException {
 
-		User user = userRepository.findByUsername(username)
-				.orElseThrow(() ->
-						new UsernameNotFoundException("Username not found")
-				);
+        User user = userRepository.findByUsername(username)
+                .filter(u -> !Boolean.TRUE.equals(u.getIsDeleted()))
+                .orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "Utilisateur introuvable"
+                        )
+                );
 
-		return new org.springframework.security.core.userdetails.User(
-				user.getUsername(),
-				user.getPassword(),
-				"Active".equalsIgnoreCase(user.getState()),
-				true,
-				true,
-				true,
-				getGrantedAuthorities(user)
-		);
-	}
+        // 1. Récupération des rôles
+        Collection<GrantedAuthority> roles =
+                getRoleAuthorities(user);
 
-	private List<GrantedAuthority> getGrantedAuthorities(User user) {
+        // 2. Récupération des permissions
+        Collection<GrantedAuthority> permissions =
+                getPermissionAuthorities(user);
 
-		List<UserRole> userRoles = userRoleRepository.findUserRoleByUserId(user.getId());
+        // 3. Création du UserDetails avec les deux collections
+        return new CustomUserDetails(
+                user,
+                roles,
+                permissions
+        );
+    }
 
-		return userRoles.stream()
+    /**
+     * Récupère uniquement les rôles actifs de l'utilisateur.
+     */
+    private Collection<GrantedAuthority> getRoleAuthorities(User user) {
 
-				// Exclure les associations UserRole supprimées
-				.filter(userRole -> !Boolean.TRUE.equals(userRole.getIsDeleted()))
+        List<UserRole> userRoles =
+                userRoleRepository.findUserRoleByUserId(user.getId());
 
-				// Récupérer le rôle associé
-				.map(UserRole::getRole)
+        Set<GrantedAuthority> authorities = new LinkedHashSet<>();
 
-				// Exclure les rôles supprimés
-				.filter(role -> !Boolean.TRUE.equals(role.getIsDeleted()))
+        userRoles.stream()
+                .filter(userRole ->
+                        !Boolean.TRUE.equals(userRole.getIsDeleted()))
+                .map(UserRole::getRole)
+                .filter(Objects::nonNull)
+                .filter(role ->
+                        !Boolean.TRUE.equals(role.getIsDeleted()))
+                .map(Role::getLibelle)
+                .filter(Objects::nonNull)
+                .filter(libelle -> !libelle.isBlank())
+                .map(libelle ->
+                        new SimpleGrantedAuthority(
+                                libelle.startsWith("ROLE_")
+                                        ? libelle
+                                        : "ROLE_" + libelle
+                        )
+                )
+                .forEach(authorities::add);
 
-				.flatMap(role -> {
+        return List.copyOf(authorities);
+    }
 
-					List<RolePermission> rolePermissions = rolePermissionRepository.findRolePermissionByRoleId(role.getId());
+    /**
+     * Récupère uniquement les permissions actives de l'utilisateur.
+     */
+    private Collection<GrantedAuthority> getPermissionAuthorities(
+            User user) {
 
-					// Autorité associée au rôle
-					Stream<GrantedAuthority> roleAuthority = Stream.of(new SimpleGrantedAuthority("ROLE_" + role.getLibelle()));
+        List<UserRole> userRoles =
+                userRoleRepository.findUserRoleByUserId(user.getId());
 
-					// Autorités associées aux permissions
-					Stream<GrantedAuthority> permissionAuthorities =
-							rolePermissions.stream()
-									.filter(rolePermission -> !Boolean.TRUE.equals(rolePermission.getIsDeleted()))
-									.map(RolePermission::getPermission)
-									.filter(permission -> !Boolean.TRUE.equals(permission.getIsDeleted()))
-									.map(permission -> new SimpleGrantedAuthority(permission.getResource().name() + "_" + permission.getAction().name()));
+        // Récupération des rôles actifs et non supprimés
+        List<UUID> roleIds = userRoles.stream()
+                .filter(userRole ->
+                        !Boolean.TRUE.equals(userRole.getIsDeleted()))
+                .map(UserRole::getRole)
+                .filter(Objects::nonNull)
+                .filter(role ->
+                        !Boolean.TRUE.equals(role.getIsDeleted()))
+                .map(Role::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
 
-					return Stream.concat(roleAuthority, permissionAuthorities);
-				})
+        Set<GrantedAuthority> authorities = new LinkedHashSet<>();
 
-				// Éviter les doublons d'autorités
-				.distinct()
-				.toList();
-	}
+        if (roleIds.isEmpty()) {
+            return List.of();
+        }
+
+        // Récupération des permissions associées aux rôles
+        List<RolePermission> rolePermissions =
+                rolePermissionRepository
+                        .findRolePermissionByRoleIdIn(roleIds);
+
+        rolePermissions.stream()
+                .filter(rolePermission ->
+                        !Boolean.TRUE.equals(
+                                rolePermission.getIsDeleted()))
+                .map(RolePermission::getPermission)
+                .filter(Objects::nonNull)
+                .filter(permission ->
+                        !Boolean.TRUE.equals(
+                                permission.getIsDeleted()))
+                .filter(permission ->
+                        permission.getResource() != null
+                                && permission.getAction() != null)
+                .map(permission ->
+                        new SimpleGrantedAuthority(
+                                permission.getResource().name()
+                                        + "_"
+                                        + permission.getAction().name()
+                        )
+                )
+                .forEach(authorities::add);
+
+        return List.copyOf(authorities);
+    }
 }

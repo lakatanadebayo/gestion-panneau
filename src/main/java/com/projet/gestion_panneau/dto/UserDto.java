@@ -30,7 +30,6 @@ public class UserDto {
     private String photo;
     private String password;
     private String state;
-    private List<UserRole> userRoles;
     private Boolean ajoutCompteClient;
     private Boolean ajouteCompteProprietaire;
     private Boolean isDeleted;
